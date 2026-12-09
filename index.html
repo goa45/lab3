@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лабораторна робота № 3: тепловий баланс (3D)</title>
+<meta name="claude:search" content="3D-модель лабораторної роботи з фізики для 8 класу: вивчення теплового балансу при змішуванні гарячої та холодної води в калориметрі. Крок за кроком наливаємо воду в мірний циліндр, вимірюємо температуру термометром, заповнюємо таблицю й порівнюємо Q гарячої та холодної води; теплові втрати 3–5 %. Віртуальна лабораторія, симулятор досліду.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8eef3;--panel:#fff;--ink:#14313d;--mute:#5b7280;--line:#cfdbe3;--acc:#3f4bb8;--on:#fff;--hot:#e5533d;--cold:#2e8fe0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a21;--panel:#18262f;--ink:#e6eef2;--mute:#9bb0bb;--line:#2b3e49;--acc:#8c97ff;--on:#0f1a21;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a21;--panel:#18262f;--ink:#e6eef2;--mute:#9bb0bb;--line:#2b3e49;--acc:#8c97ff;--on:#0f1a21;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100%}
+#view{position:relative;min-width:0;height:100%}
+#view canvas{display:block;cursor:grab}
+.badge{display:none}#view.hint .badge{display:block}
+#lp{position:absolute;right:12px;top:12px;width:min(300px,42vw);height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;opacity:.97}
+.badge{position:absolute;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.95}
+.badge small{display:block;font-weight:600;color:var(--mute)}
+.tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.tools label{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);font-weight:600;cursor:pointer}
+.panel{height:100%;overflow:auto;padding:18px 20px 24px;background:var(--panel);border-left:1px solid var(--line)}
+h1{font-size:21px;line-height:1.2;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px}
+h2{font-size:14px;margin:18px 0 8px}
+.p{display:grid;grid-template-columns:1fr 120px 54px;gap:8px;align-items:center;font-size:13.5px;margin:3px 0}
+.p b{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+ol{margin:0;padding-left:22px}
+li{padding:3px 0 3px 6px;border-left:3px solid transparent}
+li.now{border-left-color:var(--acc);font-weight:800}
+li.done{color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+button{font:inherit;font-weight:800;border-radius:10px;padding:10px 14px;border:1px solid var(--acc);cursor:pointer}
+#go{flex:1;background:var(--acc);color:var(--on)}
+#go:disabled{opacity:.5;cursor:default}
+#rs,#skip{background:transparent;color:var(--acc)}
+button[hidden]{display:none}
+td[contenteditable]:focus{outline:2px solid var(--acc);outline-offset:-2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:center}
+th,td{border:1px solid var(--line);padding:4px 2px;font-weight:600}
+td{height:28px;font-variant-numeric:tabular-nums;font-weight:800}
+.bar{display:grid;grid-template-columns:44px 1fr 74px;gap:8px;align-items:center;margin:6px 0;font-weight:800}
+.bar i{display:block;height:12px;border-radius:6px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:13.5px}
+#res{border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;margin-top:14px}
+#res[hidden]{display:none}
+@media (max-width:860px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}#view{height:58vh}.panel{height:auto;border-left:0;border-top:1px solid var(--line)}}
+</style></head>
+<body><div class="app">
+<div id="view">
+ <div class="badge"><span id="b1">Термометр у штативі</span><small id="b2"></small></div>
+ <canvas id="lp" width="600" height="660"></canvas>
+ <div class="tools"><span>Потягніть, щоб обертати · коліщатко — масштаб</span><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><label><input type="checkbox" id="hint"> Цифри (підказка)</label><label><input type="checkbox" id="cut"> Розріз калориметра</label></div></div>
+</div>
+<div class="panel">
+ <h1>Лабораторна робота № 3</h1>
+ <p class="sub">Вивчення теплового балансу за умови змішування води різної температури</p>
+ <details><summary style="cursor:pointer;font-weight:800;margin-top:18px">Варіант досліду (налаштовує вчитель)</summary>
+ <div class="p"><span>Маса холодної води, г</span><input type="range" id="mx" min="50" max="150" step="10" value="120"><b id="mxo"></b></div>
+ <div class="p"><span>Маса гарячої води, г</span><input type="range" id="mh" min="50" max="150" step="10" value="80"><b id="mho"></b></div>
+ <div class="p"><span>Температура холодної, ℃</span><input type="range" id="tx" min="10" max="25" step="1" value="18"><b id="txo"></b></div>
+ <div class="p"><span>Температура гарячої, ℃</span><input type="range" id="th" min="60" max="90" step="1" value="80"><b id="tho"></b></div>
+ </details>
+ <h2>Хід роботи</h2>
+ <ol id="steps">
+  <li>Налийте в мірний циліндр холодну воду довільної маси m<sub>хол</sub></li>
+  <li>Перелийте воду в калориметр і виміряйте температуру t<sub>хол</sub></li>
+  <li>Налийте в мірний циліндр гарячу воду довільної маси m<sub>гар</sub></li>
+  <li>Виміряйте температуру гарячої води t<sub>гар</sub></li>
+  <li>Вилийте гарячу воду в калориметр і виміряйте температуру суміші t</li>
+  <li>Обчисліть Q<sub>хол</sub> = c·m<sub>хол</sub>·(t − t<sub>хол</sub>)</li>
+  <li>Обчисліть Q<sub>гар</sub> = c·m<sub>гар</sub>·(t<sub>гар</sub> − t)</li>
+ </ol>
+ <div class="btns"><button id="go"></button><button id="skip" hidden title="Учні записують значення в зошит самостійно">Пропустити запис</button><button id="rs">Спочатку</button></div>
+ <p class="mute">Показ знімайте зі шкал у лупі (праворуч угорі) і записуйте в таблицю кнопкою. Питома теплоємність води c = 4200 Дж/(кг·℃). Густина води 1 г/мл: 100 мл води мають масу 100 г.</p>
+ <h2>Таблиця результатів</h2>
+ <table>
+  <tr><th colspan="2">Маса води, кг</th><th colspan="3">Температура води, ℃</th><th colspan="2">Кількість теплоти, Дж</th></tr>
+  <tr><th>m<sub>хол</sub></th><th>m<sub>гар</sub></th><th>t<sub>хол</sub></th><th>t<sub>гар</sub></th><th>t</th><th>Q<sub>хол</sub></th><th>Q<sub>гар</sub></th></tr>
+  <tr><td id="c0" contenteditable="true"></td><td id="c1" contenteditable="true"></td><td id="c2" contenteditable="true"></td><td id="c3" contenteditable="true"></td><td id="c4" contenteditable="true"></td><td id="c5" contenteditable="true"></td><td id="c6" contenteditable="true"></td></tr>
+ </table>
+ <div id="res" hidden>
+  <h2>Висновок</h2>
+  <div class="bar"><span>Q<sub>гар</sub></span><i id="bh" style="background:var(--hot)"></i><b id="qh"></b></div>
+  <div class="bar"><span>Q<sub>хол</sub></span><i id="bx" style="background:var(--cold)"></i><b id="qx"></b></div>
+  <p id="rt"></p>
+  <p class="mute">Чому Q<sub>гар</sub> більша за Q<sub>хол</sub>: частина тепла нагріла стінки калориметра й термометр, пішла в повітря та на випаровування; додаються похибки вимірювання температури й об’єму.</p>
+ </div>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),V3=THREE.Vector3;
+const fmt=(x,d=1)=>x.toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
+const c1=new THREE.Color(0x4aa8ff),c2=new THREE.Color(0xff5a3c);
+const tcol=T=>c1.clone().lerp(c2,Math.min(1,Math.max(0,(T-10)/80)));
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const tween=(ms,fn,raw)=>new Promise(r=>{const t0=performance.now();(function f(n){const k=clamp((n-t0)/ms,0,1);fn(raw?k:ease(k));k<1?requestAnimationFrame(f):r()})(t0)});
+
+/* ---- сцена ---- */
+const view=$('#view'),rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.shadowMap.enabled=true;view.prepend(rd.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
+let az=-.3,el=.38,zoom=1,base=14;const tg=new V3(1,1.8,0);
+function place(){const d=base*zoom;cam.position.set(tg.x+d*Math.sin(az)*Math.cos(el),tg.y+d*Math.sin(el),tg.z+d*Math.cos(az)*Math.cos(el));cam.lookAt(tg)}
+sc.add(new THREE.HemisphereLight(0xffffff,0x8a9aa6,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(-5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:30});sc.add(sun);
+const plat=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.3,64),new THREE.MeshStandardMaterial({color:0xc7d3db,roughness:.8}));
+plat.position.y=-.15;plat.receiveShadow=true;sc.add(plat);
+
+const gm=(o=.2)=>new THREE.MeshStandardMaterial({color:0xd6ecff,transparent:true,opacity:o,roughness:.05,side:THREE.DoubleSide,depthWrite:false});
+function vessel(x,z,R,H,cap,Hmax,glass=true){
+ const g=new THREE.Group();g.rotation.order='YXZ';g.position.set(x,0,z);sc.add(g);
+ const wm=glass?gm():new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.5,side:THREE.DoubleSide});
+ const w=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,48,1,true),wm);w.position.y=H/2;w.renderOrder=3;w.castShadow=!glass;
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.08,48),wm);b.position.y=.04;b.renderOrder=3;
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(R,.03,8,48),new THREE.MeshStandardMaterial({color:glass?0xbfd9ee:0xe5e9ec}));rim.rotation.x=Math.PI/2;rim.position.y=H;
+ const ri=R-(glass?.05:.14);
+ const liq=new THREE.Mesh(new THREE.CylinderGeometry(ri,ri,1,40),new THREE.MeshStandardMaterial({transparent:true,opacity:.85,roughness:.15}));liq.renderOrder=2;
+ g.add(w,b,rim,liq);
+ return {g,R,H,cap,Hmax,liq,wm,vol:0,T:20,home:g.position.clone()};
+}
+function setVol(v,vol){v.vol=vol;const h=v.Hmax*vol/v.cap;v.liq.visible=h>.01;v.liq.scale.y=Math.max(h,.001);v.liq.position.y=.08+h/2}
+function setT(v,T){v.T=T;v.liq.material.color.copy(tcol(T))}
+const cold=vessel(-3.5,-.8,.85,2.5,300,2.1),hot=vessel(-1.7,-2,.85,2.5,300,2.1),
+ cyl=vessel(.2,.9,.42,3.6,200,3),cal=vessel(2.7,.2,1.15,2.8,400,2.4,false),holder=vessel(4.9,.7,.55,1.6,1,1);
+const vs=[cold,hot,cyl,cal,holder];
+function scaleTex(y0,y1,max,minor,major,lab,yOf,x0,ls,lb,tx){
+ const c=document.createElement('canvas');c.width=192;c.height=1024;const x=c.getContext('2d');
+ x.font='800 40px Nunito,sans-serif';x.textBaseline='middle';x.lineJoin='round';
+ for(let v=0;v<=max;v+=minor){const y=(y1-yOf(v))/(y1-y0)*1024,big=v%major==0;
+  x.strokeStyle='#1c2a33';x.lineWidth=big?5:3;x.beginPath();x.moveTo(x0,y);x.lineTo(x0+(big?lb:ls),y);x.stroke();
+  if(v>0&&v%lab==0){x.lineWidth=7;x.strokeStyle='#fff';x.strokeText(v,tx,y);x.fillStyle='#1c2a33';x.fillText(v,tx,y)}}
+ return new THREE.CanvasTexture(c)}
+const scalePlane=(tex,w,h,x,y,z,parent)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,y,z);m.renderOrder=5;parent.add(m)};
+scalePlane(scaleTex(0,3.4,200,5,10,20,v=>.08+3*v/200,16,12,24,64),.96,3.4,.4,1.7,cyl.R+.006,cyl.g);
+
+const lid=new THREE.Group(),lm=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.5});
+lid.add(new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.16,48),lm));
+[-.4,.4].forEach(x=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.22,16),new THREE.MeshStandardMaterial({color:0x2a2f36}));k.position.set(x,.18,0);lid.add(k)});
+sc.add(lid);
+const lidC=new V3(cal.home.x,cal.H+.08,cal.home.z),lidO=new V3(cal.home.x,cal.H+2.4,cal.home.z-2.8);
+const lidTo=o=>{const f=lid.position.clone(),t=o?lidO:lidC;return tween(700,e=>lid.position.lerpVectors(f,t,e))};
+
+const thm=new THREE.Group(),rm=new THREE.MeshStandardMaterial({color:0xd33a2c});
+const gl=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,4.4,16),gm(.35));gl.position.y=2.35;gl.renderOrder=3;
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),rm);bulb.position.y=.14;
+const merc=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,10),rm);
+const plate=new THREE.Mesh(new THREE.BoxGeometry(.96,4,.03),new THREE.MeshStandardMaterial({color:0xfafafa}));plate.position.set(.3,2.3,-.12);
+thm.add(gl,bulb,merc,plate);sc.add(thm);
+scalePlane(scaleTex(.3,4.3,100,1,10,10,v=>.44+.035*v,44,14,34,86),.96,4,.3,2.3,-.095,thm);
+const thHome=new V3(holder.home.x,.5,holder.home.z);
+const setMerc=T=>{const L=.3+3.5*clamp(T/100,0,1);merc.scale.y=L;merc.position.y=.14+L/2};
+
+const stream=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,10),new THREE.MeshStandardMaterial({transparent:true,opacity:.85}));
+stream.visible=false;stream.renderOrder=4;sc.add(stream);
+const hp=[...Array(16)].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:0}));sc.add(m);return m});
+const emitHeat=()=>tween(4000,k=>hp.forEach((m,i)=>{const a=i/hp.length*6.283,q=(k+i*.07)%1,r=1.3+q*1.4;
+ m.position.set(cal.home.x+Math.cos(a)*r,1+q*2.4+(i%3)*.3,cal.home.z+Math.sin(a)*r);m.material.opacity=(1-q)*.9}),true).then(()=>hp.forEach(m=>m.material.opacity=0));
+
+/* ---- переливання та термометр ---- */
+function pose(A,th,tp,phi){
+ const xl=A.R*Math.cos(th)+A.H*Math.sin(th),yl=-A.R*Math.sin(th)+A.H*Math.cos(th);
+ A.g.rotation.set(0,phi,-th);A.g.position.set(tp.x-xl*Math.cos(phi),tp.y-yl,tp.z+xl*Math.sin(phi));
+}
+async function pour(A,B,V,thS,thE){
+ const d=B.home.clone().sub(A.home),phi=Math.atan2(-d.z,d.x);
+ const hv=new V3(B.home.x,B.H+.45,B.home.z),lh=new V3(A.home.x+A.R*Math.cos(phi),A.H,A.home.z-A.R*Math.sin(phi));
+ const a0=A.vol,b0=B.vol,tA=A.T,tB=B.T;
+ await tween(900,e=>{const p=lh.clone().lerp(hv,e);p.y+=Math.sin(Math.PI*e)*1.4;pose(A,thS*e,p,phi)});
+ await tween(1300+V*12,k=>{
+  pose(A,thS+(thE-thS)*k,hv,phi);const v=V*k;setVol(A,a0-v);setVol(B,b0+v);
+  const n=b0+v;setT(B,n>0?(b0*tB+v*tA)/n:tA);
+  const top=.08+B.Hmax*B.vol/B.cap;stream.visible=k<.985;stream.scale.y=Math.max(.01,hv.y-top);
+  stream.position.set(hv.x,top+(hv.y-top)/2,hv.z);stream.material.color.copy(tcol(tA));
+ },true);
+ stream.visible=false;
+ await tween(900,e=>{const p=hv.clone().lerp(lh,e);p.y+=Math.sin(Math.PI*e)*1.4;pose(A,thE*(1-e),p,phi)});
+ A.g.rotation.set(0,0,0);A.g.position.copy(A.home);
+}
+let thT=20,inV=null;
+const mv=(to,ms)=>{const f=thm.position.clone();return tween(ms,e=>thm.position.lerpVectors(f,to,e))};
+async function thermTo(v){inV=null;const p=thm.position;await mv(new V3(p.x,6.4,p.z),600);await mv(new V3(v.home.x,6.4,v.home.z),800);await mv(new V3(v.home.x,.6,v.home.z),700);inV=v}
+async function thermHome(){inV=null;const p=thm.position;await mv(new V3(p.x,6.4,p.z),600);await mv(new V3(thHome.x,6.4,thHome.z),800);await mv(thHome.clone(),700)}
+async function measure(v){await thermTo(v);await tween(2400,()=>{},true)}
+
+/* ---- логіка досліду ---- */
+const S={mx:$('#mx'),mh:$('#mh'),tx:$('#tx'),th:$('#th')};
+let step=0,busy=false,pl=null;
+const cell=(i,t)=>$('#c'+i).textContent=t;
+let waitR=null;
+const ask=lbl=>new Promise(r=>{const g=$('#go'),k=$('#skip');g.textContent=lbl;g.disabled=false;k.hidden=false;waitR=ok=>{g.disabled=true;k.hidden=true;waitR=null;r(ok)}});
+function plan(){
+ const tx=+S.tx.value,th=+S.th.value,m0=+S.mx.value,h0=+S.mh.value,goal=3.3+Math.random()*1.4;let R=null,best=1e9;
+ for(let mx=50;mx<=150;mx+=10)for(let mh=50;mh<=150;mh+=10)for(let t=tx+1;t<th;t++){
+  const Qx=mx*(t-tx),Qh=mh*(th-t),d=(Qh-Qx)/Qh*100,ok=d>=3&&d<=5,e=ok?Math.abs(mx-m0)+Math.abs(mh-h0)+Math.abs(d-goal)*.1:1000+Math.abs(d-goal);
+  if(e<best){best=e;R={mx,mh,tx,th,tf:t}}}
+ S.mx.value=R.mx;S.mh.value=R.mh;S.mx.dispatchEvent(new Event('input'));S.mh.dispatchEvent(new Event('input'));
+ return R;
+}
+const s1=async()=>{await pour(cold,cyl,pl.mx,.9,1.35);if(await ask('Записати масу холодної води'))cell(0,fmt(pl.mx/1000,3))};
+const s2=async()=>{await lidTo(1);await pour(cyl,cal,pl.mx,1.1,2);await measure(cal);if(await ask('Записати температуру t хол'))cell(2,fmt(pl.tx,0));await thermHome();await lidTo(0)};
+const s3=async()=>{await pour(hot,cyl,pl.mh,.9,1.35);if(await ask('Записати масу гарячої води'))cell(1,fmt(pl.mh/1000,3))};
+const s4=async()=>{await measure(cyl);if(await ask('Записати температуру t гар'))cell(3,fmt(pl.th,0));await thermHome()};
+const s5=async()=>{
+ await lidTo(1);await pour(cyl,cal,pl.mh,1.1,2);
+ const T0=cal.T;emitHeat();await thermTo(cal);
+ await tween(3600,k=>setT(cal,T0+(pl.tf-T0)*k));await tween(800,()=>{},true);
+ if(await ask('Записати температуру суміші t'))cell(4,fmt(pl.tf,0));await thermHome();await lidTo(0);
+};
+const s6=async()=>{pl.Qx=4200*pl.mx/1000*(pl.tf-pl.tx);if(await ask('Записати Q хол'))cell(5,Math.round(pl.Qx).toLocaleString('uk-UA'))};
+const s7=async()=>{
+ pl.Qh=4200*pl.mh/1000*(pl.th-pl.tf);if(await ask('Записати Q гар'))cell(6,Math.round(pl.Qh).toLocaleString('uk-UA'));
+ const d=(pl.Qh-pl.Qx)/pl.Qh*100;
+ $('#bh').style.width='100%';$('#bx').style.width=(pl.Qx/pl.Qh*100)+'%';
+ $('#qh').textContent=Math.round(pl.Qh).toLocaleString('uk-UA')+' Дж';$('#qx').textContent=Math.round(pl.Qx).toLocaleString('uk-UA')+' Дж';
+ $('#rt').textContent='Q гар ≈ Q хол: розбіжність становить '+fmt(d)+' % — це теплові втрати, які неминучі в реальному досліді.';
+ $('#res').hidden=false;$('#res').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+async function next(){
+ if(busy||step>6)return;busy=true;$('#go').disabled=true;
+ if(step==0){pl=plan();Object.values(S).forEach(s=>s.disabled=true)}
+ await [s1,s2,s3,s4,s5,s6,s7][step]();step++;busy=false;ui();
+}
+function ui(){
+ document.querySelectorAll('#steps li').forEach((li,i)=>li.className=i<step?'done':i==step?'now':'');
+ const g=$('#go');g.disabled=busy||step>6;g.textContent=step>6?'Дослід завершено':'Виконати крок '+(step+1);
+}
+function reset(){
+ if(busy)return;step=0;pl=null;inV=null;thT=20;
+ setVol(cold,250);setVol(hot,250);setT(cold,+S.tx.value);setT(hot,+S.th.value);
+ [cyl,cal,holder].forEach(v=>{setVol(v,0);setT(v,20)});
+ vs.forEach(v=>{v.g.position.copy(v.home);v.g.rotation.set(0,0,0)});
+ lid.position.copy(lidC);thm.position.copy(thHome);setMerc(20);stream.visible=false;
+ for(let i=0;i<7;i++)cell(i,'');
+ Object.values(S).forEach(s=>s.disabled=false);$('#res').hidden=true;ui();
+}
+Object.entries(S).forEach(([k,s])=>{const o=$('#'+k+'o'),u=()=>{o.textContent=s.value;if(!step){setT(cold,+S.tx.value);setT(hot,+S.th.value)}};s.oninput=u;u()});
+$('#go').onclick=()=>waitR?waitR(true):next();$('#skip').onclick=()=>waitR&&waitR(false);$('#rs').onclick=reset;
+$('#hint').onchange=e=>view.classList.toggle('hint',e.target.checked);
+$('#cut').onchange=e=>{const m=cal.wm,on=e.target.checked;m.transparent=on;m.opacity=on?.22:1;m.depthWrite=!on;m.needsUpdate=true};
+
+/* ---- камера й цикл ---- */
+const cv=rd.domElement;let dr=null;cv.style.touchAction='none';
+cv.onpointerdown=e=>{dr=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dr)return;az-=(e.clientX-dr[0])*.006;el=clamp(el+(e.clientY-dr[1])*.005,.08,1.25);dr=[e.clientX,e.clientY];place()};
+cv.onpointerup=cv.onpointercancel=()=>{dr=null};
+cv.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*(1+e.deltaY*.001),.5,1.6);place()};
+new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;rd.setSize(w,h);cam.aspect=w/h;base=14*Math.max(1,1.4/cam.aspect);cam.updateProjectionMatrix();place()}).observe(view);
+const lx=$('#lp').getContext('2d');lx.scale(2,2);
+function win(xt,c,span,minor,lab,wt,fill,title,ink){
+ const lo=c-span/2,hi=c+span/2,Y=v=>300-(v-lo)/span*270;
+ lx.font='800 12px Nunito,sans-serif';lx.fillStyle=ink;lx.textAlign='left';lx.textBaseline='middle';lx.fillText(title,xt-10,14);
+ lx.save();lx.beginPath();lx.rect(0,30,300,270);lx.clip();
+ lx.fillStyle='rgba(120,170,200,.15)';lx.fillRect(xt,30,wt,270);fill(Y,xt,wt);
+ lx.strokeStyle=ink;lx.fillStyle=ink;lx.lineWidth=1;lx.strokeRect(xt,30,wt,270);
+ for(let v=Math.ceil(lo/minor-1e-9)*minor;v<=hi;v+=minor){
+  const y=Y(v),k=Math.round(v/minor),isL=Math.abs(v/lab-Math.round(v/lab))<1e-6,len=isL?22:k%2==0?15:9;
+  lx.beginPath();lx.moveTo(xt+wt,y);lx.lineTo(xt+wt+len,y);lx.lineWidth=isL?2:1;lx.stroke();
+  if(isL)lx.fillText(String(Math.round(v*10)/10),xt+wt+28,y);
+ }
+ lx.restore();
+}
+const fillC=(Y,x,w)=>{if(cyl.vol>.5){const y=Y(cyl.vol);lx.globalAlpha=.8;lx.fillStyle='#'+tcol(cyl.T).getHexString();lx.fillRect(x,y,w,300-y);lx.globalAlpha=1}};
+const fillT=(Y,x,w)=>{const y=Y(thT);lx.fillStyle='#d33a2c';lx.fillRect(x+w/2-4,y,8,300-y)};
+function drawLoupe(){
+ const ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#14313d';
+ lx.clearRect(0,0,300,330);
+ win(20,clamp(cyl.vol,30,170),60,5,10,36,fillC,'Мірний циліндр, мл',ink);
+ win(185,thT,16,1,2,36,fillT,'Термометр, ℃',ink);
+}
+const b1=$('#b1'),b2=$('#b2');let last=performance.now();
+function loop(n){
+ const dt=Math.min(.1,(n-last)/1000);last=n;
+ thT+=((inV?inV.T:20)-thT)*(1-Math.exp(-dt*(inV?2.6:.8)));setMerc(thT);
+ const t1=inV?'Термометр: '+fmt(Math.round(thT),0)+' ℃':'Термометр у штативі',t2=cyl.vol>.5?'Мірний циліндр: '+Math.round(cyl.vol)+' мл':'';
+ if(b1.textContent!==t1)b1.textContent=t1;if(b2.textContent!==t2)b2.textContent=t2;
+ drawLoupe();rd.render(sc,cam);requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
+</script></body></html>
